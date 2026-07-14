@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Share — Conference Roommate Board</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap');
+
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#2B3648;
+    --paper:#F6F4EF;
+    --paper-dim:#EDEAE2;
+    --gold:#B08D57;
+    --gold-bright:#C9A86A;
+    --teal:#3E6B60;
+    --teal-bg:#E7EFEC;
+    --coral:#B4472F;
+    --coral-bg:#F5E6E1;
+    --line: rgba(27,36,48,0.12);
+    --shadow: 0 10px 30px rgba(27,36,48,0.10);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--gold-bright); color:var(--ink); }
+
+  /* ---------- header ---------- */
+  header{
+    background:var(--ink);
+    color:var(--paper);
+    padding:38px 20px 34px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(90deg, rgba(176,141,87,0.10) 0px, rgba(176,141,87,0.10) 1px, transparent 1px, transparent 42px);
+    pointer-events:none;
+  }
+  .header-inner{ max-width:920px; margin:0 auto; position:relative; }
+  .badge-eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--gold-bright);
+    border:1px solid rgba(201,168,106,0.4);
+    padding:5px 10px; border-radius:999px;
+    margin-bottom:18px;
+  }
+  .badge-eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--gold-bright); }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(32px, 5vw, 48px);
+    line-height:1.05;
+    margin:0 0 12px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{ font-style:italic; color:var(--gold-bright); }
+  header p.sub{
+    max-width:560px;
+    color:rgba(246,244,239,0.72);
+    font-size:15.5px;
+    line-height:1.55;
+    margin:0;
+  }
+  .event-strip{
+    margin-top:22px;
+    padding-top:18px;
+    border-top:1px solid rgba(246,244,239,0.15);
+    display:flex; flex-wrap:wrap; gap:22px;
+  }
+  .event-strip .item{ font-size:13px; }
+  .event-strip .item .k{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+    letter-spacing:.08em; text-transform:uppercase;
+    color:var(--gold-bright); display:block; margin-bottom:3px;
+  }
+  .event-strip .item .v{ color:rgba(246,244,239,0.9); }
+
+  /* ---------- layout ---------- */
+  main{ max-width:920px; margin:0 auto; padding:34px 20px 80px; }
+
+  .tabs{
+    display:flex; gap:10px; margin-bottom:26px;
+    border-bottom:1px solid var(--line);
+  }
+  .tab{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px; letter-spacing:.06em; text-transform:uppercase;
+    background:none; border:none; cursor:pointer;
+    padding:12px 4px 14px;
+    color:rgba(27,36,48,0.45);
+    border-bottom:2px solid transparent;
+    transition:color .15s ease, border-color .15s ease;
+    margin-right:22px;
+  }
+  .tab.active{ color:var(--ink); border-bottom-color:var(--gold); }
+  .tab:hover{ color:var(--ink); }
+
+  /* ---------- form card ---------- */
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:26px 24px;
+    margin-bottom:34px;
+  }
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-size:21px; font-weight:600;
+    margin:0 0 4px;
+  }
+  .card .hint{ font-size:13px; color:rgba(27,36,48,0.55); margin:0 0 20px; }
+
+  .toggle-row{ display:flex; gap:10px; margin-bottom:22px; }
+  .toggle-btn{
+    flex:1; padding:13px 10px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    background:var(--paper-dim);
+    cursor:pointer;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:14px;
+    color:var(--ink);
+    display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    text-align:left;
+    transition:all .15s ease;
+  }
+  .toggle-btn small{ font-weight:400; font-size:12px; color:rgba(27,36,48,0.55); }
+  .toggle-btn.sel-have{ background:var(--teal-bg); border-color:var(--teal); }
+  .toggle-btn.sel-need{ background:var(--coral-bg); border-color:var(--coral); }
+
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:520px){ .grid2{ grid-template-columns:1fr; } }
+
+  label{
+    display:block; font-size:12px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.04em;
+    color:rgba(27,36,48,0.6);
+    margin-bottom:6px;
+  }
+  .field{ margin-bottom:16px; }
+  input[type=text], input[type=tel], input[type=number], input[type=date], select{
+    width:100%;
+    font-family:'Inter',sans-serif; font-size:15px;
+    padding:11px 12px;
+    border-radius:8px;
+    border:1.5px solid var(--line);
+    background:var(--paper-dim);
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  input:focus, select:focus{ border-color:var(--gold); background:#fff; }
+  input::placeholder{ color:rgba(27,36,48,0.35); }
+
+  .submit-btn{
+    width:100%;
+    margin-top:6px;
+    padding:14px;
+    border:none; border-radius:9px;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif; font-weight:700; font-size:14.5px;
+    letter-spacing:.02em;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .submit-btn:hover{ background:var(--ink-soft); }
+  .submit-btn:active{ transform:scale(0.99); }
+  .submit-btn:disabled{ opacity:0.55; cursor:not-allowed; }
+
+  .submit-btn.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1.5px solid var(--line);
+  }
+  .submit-btn.secondary:hover{ background:var(--paper-dim); }
+
+  .form-msg{ font-size:13px; margin-top:10px; text-align:center; }
+  .form-msg.ok{ color:var(--teal); }
+  .form-msg.err{ color:var(--coral); }
+
+  /* ---------- board ---------- */
+  .board-head{
+    display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:10px;
+    margin-bottom:16px;
+  }
+  .board-head h2{
+    font-family:'Fraunces', serif; font-size:20px; font-weight:600; margin:0;
+  }
+  .filter-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .filter-select{
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+    border:1px solid var(--line); border-radius:6px;
+    padding:7px 10px; background:#fff; color:var(--ink);
+  }
+
+  .listing{
+    background:#fff;
+    border:1px solid var(--line);
+    border-left:4px solid var(--gold);
+    border-radius:10px;
+    padding:18px 20px;
+    margin-bottom:12px;
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:14px;
+    align-items:center;
+  }
+  .listing.have{ border-left-color:var(--teal); }
+  .listing.need{ border-left-color:var(--coral); }
+
+  .listing-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    padding:3px 8px; border-radius:5px;
+    margin-bottom:9px;
+    margin-right:6px;
+  }
+  .listing.have .listing-tag{ background:var(--teal-bg); color:var(--teal); }
+  .listing.need .listing-tag{ background:var(--coral-bg); color:var(--coral); }
+  .listing-hotel-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:.04em;
+    padding:3px 8px; border-radius:5px;
+    margin-bottom:9px;
+    background:var(--paper-dim); color:rgba(27,36,48,0.65);
+  }
+
+  .listing-meta{
+    display:flex; flex-wrap:wrap; gap:6px 14px;
+    font-size:13.5px; color:rgba(27,36,48,0.75);
+  }
+  .listing-meta b{ color:var(--ink); font-weight:600; }
+  .listing-meta .sep{ color:rgba(27,36,48,0.25); }
+
+  .call-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500;
+    text-decoration:none;
+    background:var(--paper-dim);
+    color:var(--ink);
+    border:1.5px solid var(--line);
+    padding:10px 16px;
+    border-radius:8px;
+    white-space:nowrap;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .call-btn:hover{ background:var(--gold-bright); border-color:var(--gold-bright); color:var(--ink); }
+
+  .sharer-list{ margin-top:8px; display:flex; flex-direction:column; gap:5px; }
+  .sharer-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--paper-dim); border-radius:7px;
+    padding:6px 10px;
+    font-size:12.5px;
+  }
+  .sharer-row .who{ color:var(--ink); }
+  .sharer-row .who a{ color:var(--ink); text-decoration:none; border-bottom:1px dotted var(--line); }
+  .sharer-remove-btn{
+    background:none; border:none; cursor:pointer;
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    color:rgba(180,71,47,0.7); text-decoration:underline; padding:0;
+  }
+  .sharer-remove-btn:hover{ color:var(--coral); }
+
+  .inline-join-form{
+    display:flex; flex-direction:column; gap:8px;
+    background:var(--paper-dim); border-radius:8px;
+    padding:12px; margin:8px 0;
+  }
+  .inline-join-form input{ margin-bottom:0; padding:9px 10px; font-size:14px; }
+  .inline-join-form .row{ display:flex; gap:8px; }
+  .inline-join-form .row button{
+    flex:1; padding:9px; border-radius:7px; border:none;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .inline-join-form .confirm-btn{ background:var(--ink); color:var(--paper); }
+  .inline-join-form .cancel-btn{ background:transparent; border:1.5px solid var(--line) !important; color:var(--ink); }
+
+  .listing-notes{
+    font-size:12.5px; color:rgba(27,36,48,0.6);
+    margin-top:6px; font-style:italic;
+  }
+
+  .join-reminder{
+    background:var(--teal-bg); color:var(--teal);
+    border-radius:8px; padding:10px 12px;
+    font-size:12.5px; line-height:1.4;
+    margin-top:10px;
+  }
+
+  .listing.full{ opacity:0.6; }
+  .listing.full .call-btn{ pointer-events:none; opacity:0.5; }
+
+  .occupancy-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:.04em;
+    padding:3px 8px; border-radius:5px;
+    margin-bottom:9px; margin-right:6px;
+    background:var(--teal-bg); color:var(--teal);
+  }
+  .occupancy-tag.full-tag{ background:var(--coral-bg); color:var(--coral); }
+
+  .join-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    background:none; border:1.5px dashed var(--line); border-radius:6px;
+    padding:3px 8px; cursor:pointer; color:rgba(27,36,48,0.55);
+    margin-bottom:9px;
+  }
+  .join-btn:hover{ border-color:var(--teal); color:var(--teal); }
+
+  .remove-btn{
+    display:block;
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    background:none; border:none; cursor:pointer;
+    color:rgba(180,71,47,0.7);
+    text-decoration:underline;
+    padding:0; margin-top:8px;
+  }
+  .remove-btn:hover{ color:var(--coral); }
+
+  .empty-state{
+    text-align:center;
+    padding:50px 20px;
+    color:rgba(27,36,48,0.45);
+    font-size:14px;
+  }
+  .empty-state .glyph{
+    font-family:'Fraunces', serif; font-size:34px; color:var(--gold);
+    display:block; margin-bottom:10px;
+  }
+
+  .loading{ text-align:center; padding:40px; color:rgba(27,36,48,0.4); font-size:13px; font-family:'IBM Plex Mono',monospace; }
+
+  footer{
+    text-align:center; padding:24px 20px 40px;
+    font-size:12px; color:rgba(27,36,48,0.4);
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* ---------- event gate ---------- */
+  #gate{
+    position:fixed; inset:0;
+    background:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    padding:20px;
+    overflow-y:auto;
+  }
+  #gate.hidden{ display:none; }
+  .gate-card{
+    background:var(--paper);
+    border-radius:14px;
+    padding:34px 30px;
+    max-width:440px; width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,0.35);
+    margin:auto;
+  }
+  .gate-card.centered{ text-align:center; }
+  .gate-card .badge-eyebrow{ color:var(--gold); border-color:rgba(176,141,87,0.4); margin-bottom:16px; }
+  .gate-card h2{
+    font-family:'Fraunces', serif; font-size:22px; font-weight:600;
+    margin:0 0 8px; color:var(--ink);
+  }
+  .gate-card p{ font-size:13.5px; color:rgba(27,36,48,0.6); margin:0 0 20px; line-height:1.5; }
+  .gate-card input{ margin-bottom:12px; }
+  .gate-card.centered input{ text-align:center; letter-spacing:.1em; font-family:'IBM Plex Mono', monospace; }
+  .gate-card .submit-btn{ margin-top:0; }
+  .gate-msg{ font-size:13px; color:var(--coral); margin-top:10px; min-height:16px; }
+  .gate-msg.ok{ color:var(--teal); }
+
+  .gate-switch{
+    display:flex; gap:0; margin-top:18px; justify-content:center;
+    font-size:12.5px; font-family:'IBM Plex Mono', monospace;
+  }
+  .gate-switch button{
+    background:none; border:none; cursor:pointer;
+    color:var(--gold); text-decoration:underline;
+    padding:0;
+  }
+
+  .hotel-row{
+    display:grid; grid-template-columns:1fr 1fr auto; gap:8px;
+    margin-bottom:8px; align-items:center;
+  }
+  @media (max-width:480px){ .hotel-row{ grid-template-columns:1fr; } }
+  .hotel-row input{ margin-bottom:0; }
+  .hotel-remove{
+    background:none; border:1.5px solid var(--line); border-radius:8px;
+    width:38px; height:38px; cursor:pointer; color:var(--coral);
+    font-size:16px; line-height:1;
+  }
+  .add-hotel-btn{
+    background:none; border:1.5px dashed var(--line); border-radius:8px;
+    width:100%; padding:10px; cursor:pointer;
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+    color:rgba(27,36,48,0.55); margin-bottom:16px;
+  }
+  .add-hotel-btn:hover{ border-color:var(--gold); color:var(--ink); }
+
+  .code-reveal{
+    background:var(--ink); color:var(--paper);
+    border-radius:10px; padding:16px;
+    text-align:center; margin-top:14px;
+  }
+  .code-reveal .k{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--gold-bright);
+    display:block; margin-bottom:6px;
+  }
+  .code-reveal .v{
+    font-family:'IBM Plex Mono', monospace; font-size:22px; font-weight:500;
+    letter-spacing:.15em;
+  }
+
+  main.locked{ display:none; }
+  header.locked{ display:none; }
+</style>
+</head>
+<body>
+
+<!-- ============ EVENT GATE ============ -->
+<div id="gate">
+
+  <!-- choice screen -->
+  <div class="gate-card centered" id="gate-choice">
+    <div class="badge-eyebrow"><span class="dot"></span> Room Share</div>
+    <h2>Find your event</h2>
+    <p>Enter a code you were given, or start a new board for your conference.</p>
+    <form id="join-form">
+      <input type="text" id="join-input" placeholder="Event code" autocomplete="off" required>
+      <button type="submit" class="submit-btn">Join with code</button>
+    </form>
+    <p class="gate-msg" id="join-msg"></p>
+    <div class="gate-switch">
+      <button type="button" id="show-create">Setting up a new event? Create one →</button>
+    </div>
+  </div>
+
+  <!-- create event screen -->
+  <div class="gate-card" id="gate-create" style="display:none;">
+    <div class="badge-eyebrow"><span class="dot"></span> New event</div>
+    <h2>Set up your event</h2>
+    <p>Add the event details and hotel(s) once. You'll get a code to share with everyone else.</p>
+    <form id="create-form">
+      <div class="field">
+        <label for="ev-name">Event name</label>
+        <input type="text" id="ev-name" placeholder="e.g. Fingerprint Conference 2026" required>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="ev-start">Start date</label>
+          <input type="date" id="ev-start" required>
+        </div>
+        <div class="field">
+          <label for="ev-end">End date</label>
+          <input type="date" id="ev-end" required>
+        </div>
+      </div>
+
+      <label>Hotel(s) / location(s)</label>
+      <p class="hint" style="margin-bottom:10px;">Add every hotel attendees might be staying at — people posting will pick from this list.</p>
+      <div id="hotel-rows"></div>
+      <button type="button" class="add-hotel-btn" id="add-hotel-btn">+ Add another hotel</button>
+
+      <div class="field">
+        <label for="ev-code">Set an event code</label>
+        <input type="text" id="ev-code" placeholder="e.g. FPC2026" autocomplete="off" required>
+      </div>
+
+      <button type="submit" class="submit-btn" id="create-submit-btn">Create event</button>
+      <p class="gate-msg" id="create-msg"></p>
+    </form>
+    <div class="gate-switch">
+      <button type="button" id="show-join">← Back to joining an event</button>
+    </div>
+  </div>
+
+</div>
+
+<header class="locked" id="page-header">
+  <div class="header-inner">
+    <div class="badge-eyebrow"><span class="dot"></span> Roommate Board</div>
+    <h1>Share the room,<br><em>split the bill.</em></h1>
+    <p class="sub">For attendees splitting hotel costs by sharing a room with someone of the same gender. Post if you have a room and need someone to share it, or if you need a room and want to split one. No accounts, no waiting — just a phone number.</p>
+    <div class="event-strip" id="event-strip"></div>
+  </div>
+</header>
+
+<main class="locked" id="page-main">
+  <div class="tabs">
+    <button class="tab active" data-tab="post">Post a listing</button>
+    <button class="tab" data-tab="board">View the board</button>
+  </div>
+
+  <!-- ============ POST TAB ============ -->
+  <section id="tab-post">
+    <div class="card">
+      <h2>Add yourself to the board</h2>
+      <p class="hint">Takes about 30 seconds. Your number is only shown to other attendees on this event's board.</p>
+
+      <div class="toggle-row">
+        <button type="button" class="toggle-btn" id="btn-have">
+          I have a room <small>Looking for someone to share it</small>
+        </button>
+        <button type="button" class="toggle-btn" id="btn-need">
+          I need a room <small>Looking for someone with a room</small>
+        </button>
+      </div>
+
+      <form id="listing-form">
+        <div class="field">
+          <label for="f-name">Name</label>
+          <input type="text" id="f-name" placeholder="Your name" required>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="f-gender">Gender</label>
+            <select id="f-gender" required>
+              <option value="" disabled selected>Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-age">Age range</label>
+            <select id="f-age" required>
+              <option value="" disabled selected>Select</option>
+              <option value="18–24">18–24</option>
+              <option value="25–34">25–34</option>
+              <option value="35–44">35–44</option>
+              <option value="45–54">45–54</option>
+              <option value="55+">55+</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-hotel">Hotel / location</label>
+          <select id="f-hotel" required></select>
+        </div>
+
+        <div class="field">
+          <label for="f-people" id="people-label">How many people are already sharing this room? (including you)</label>
+          <select id="f-people" required>
+            <option value="" disabled selected>Select</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+          <p class="hint" id="people-hint" style="margin:6px 0 0;">A room holds 4 max — once it's full it locks and drops off the board.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="f-datefrom">Arriving</label>
+            <input type="date" id="f-datefrom" required>
+          </div>
+          <div class="field">
+            <label for="f-dateto">Leaving</label>
+            <input type="date" id="f-dateto" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-cost">Hotel cost <span style="text-transform:none;">(total or per night)</span></label>
+          <input type="text" id="f-cost" placeholder="e.g. $120/night" required>
+        </div>
+
+        <div class="field">
+          <label for="f-phone">Phone number</label>
+          <input type="tel" id="f-phone" placeholder="e.g. (555) 123-4567" required>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submit-btn">Post to the board</button>
+        <p class="form-msg" id="form-msg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ BOARD TAB ============ -->
+  <section id="tab-board" style="display:none;">
+    <div class="board-head">
+      <h2>Current listings</h2>
+      <div class="filter-row">
+        <select class="filter-select" id="filter-select">
+          <option value="all">All listings</option>
+          <option value="have">Has a room</option>
+          <option value="need">Needs a room</option>
+        </select>
+        <select class="filter-select" id="gender-filter-select">
+          <option value="all">Any gender</option>
+          <option value="Male">Male only</option>
+          <option value="Female">Female only</option>
+        </select>
+        <select class="filter-select" id="hotel-filter-select">
+          <option value="all">All hotels</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-family:'IBM Plex Mono', monospace; color:rgba(27,36,48,0.6);">
+          <input type="checkbox" id="show-full-checkbox" style="width:auto;">
+          Show full rooms
+        </label>
+      </div>
+    </div>
+    <p style="font-size:12.5px; color:rgba(27,36,48,0.5); margin:-8px 0 16px;">Room sharing is same-gender only, capped at 4 people per room — full rooms lock automatically, and posts disappear once their stay ends.</p>
+    <div id="board-list">
+      <div class="loading">Loading listings…</div>
+    </div>
+  </section>
+</main>
+
+<footer id="page-footer" style="display:none;">Room Share — built for conference attendees</footer>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, onSnapshot, query, orderBy, where, limit,
+  getDocs, doc, getDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ⚠️ REPLACE with your own Firebase project config before deploying.
+const firebaseConfig = {
+  apiKey: "AIzaSyD06enX0zXkX_hkFSdbset1TnoeC6gjZIo",
+  authDomain: "room-share-b33ef.firebaseapp.com",
+  projectId: "room-share-b33ef",
+  storageBucket: "room-share-b33ef.firebasestorage.app",
+  messagingSenderId: "709902247085",
+  appId: "1:709902247085:web:8f23bf4922284c04f59224",
+  measurementId: "G-BERKQGTNEK"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const eventsRef = collection(db, "events");
+const listingsRef = collection(db, "listings");
+
+const STORAGE_KEY = "roomshare_event_v1"; // stores { eventId, code }
+
+let currentEvent = null; // { id, eventName, startDate, endDate, hotels: [{id,name,location}], code }
+
+// ---------- gate elements ----------
+const gate = document.getElementById("gate");
+const gateChoice = document.getElementById("gate-choice");
+const gateCreate = document.getElementById("gate-create");
+const pageHeader = document.getElementById("page-header");
+const pageMain = document.getElementById("page-main");
+const pageFooter = document.getElementById("page-footer");
+const eventStrip = document.getElementById("event-strip");
+
+document.getElementById("show-create").addEventListener("click", () => {
+  gateChoice.style.display = "none";
+  gateCreate.style.display = "block";
+  if (hotelRowsContainer.children.length === 0) addHotelRow();
+});
+document.getElementById("show-join").addEventListener("click", () => {
+  gateCreate.style.display = "none";
+  gateChoice.style.display = "block";
+});
+
+function fmtDate(iso){
+  if(!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" });
+}
+
+function unlockBoard(evt){
+  currentEvent = evt;
+  gate.classList.add("hidden");
+  pageHeader.classList.remove("locked");
+  pageMain.classList.remove("locked");
+  pageFooter.style.display = "block";
+
+  // populate event strip in header
+  const hotelNames = evt.hotels.map(h => h.name).join(", ");
+  eventStrip.innerHTML = `
+    <div class="item"><span class="k">Event</span><span class="v">${escapeHtml(evt.eventName)}</span></div>
+    <div class="item"><span class="k">Dates</span><span class="v">${fmtDate(evt.startDate)} – ${fmtDate(evt.endDate)}</span></div>
+    <div class="item"><span class="k">Hotel${evt.hotels.length > 1 ? "s" : ""}</span><span class="v">${escapeHtml(hotelNames)}</span></div>
+  `;
+
+  // populate hotel dropdowns
+  const hotelOptionsHtml = evt.hotels.map(h =>
+    `<option value="${h.id}">${escapeHtml(h.name)}${h.location ? " — " + escapeHtml(h.location) : ""}</option>`
+  ).join("");
+  document.getElementById("f-hotel").innerHTML = hotelOptionsHtml;
+
+  const hotelFilter = document.getElementById("hotel-filter-select");
+  hotelFilter.innerHTML = `<option value="all">All hotels</option>` + evt.hotels.map(h =>
+    `<option value="${h.id}">${escapeHtml(h.name)}</option>`
+  ).join("");
+
+  // constrain listing date pickers to the event's date range
+  const dateFromInput = document.getElementById("f-datefrom");
+  const dateToInput = document.getElementById("f-dateto");
+  if (evt.startDate && evt.endDate){
+    [dateFromInput, dateToInput].forEach(inp => {
+      inp.min = evt.startDate;
+      inp.max = evt.endDate;
+    });
+  }
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ eventId: evt.id, code: evt.code }));
+
+  startBoardListener();
+}
+
+// ---------- try auto-unlock from localStorage ----------
+(async function tryAutoUnlock(){
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+  try{
+    const { eventId } = JSON.parse(saved);
+    const snap = await getDoc(doc(db, "events", eventId));
+    if (snap.exists()){
+      unlockBoard({ id: snap.id, ...snap.data() });
+    }else{
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }catch(err){
+    console.error(err);
+  }
+})();
+
+// ---------- join with code ----------
+const joinForm = document.getElementById("join-form");
+const joinInput = document.getElementById("join-input");
+const joinMsg = document.getElementById("join-msg");
+
+joinForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  joinMsg.className = "gate-msg";
+  joinMsg.textContent = "Checking…";
+  const codeEntered = joinInput.value.trim().toUpperCase();
+  try{
+    const q = query(eventsRef, where("code", "==", codeEntered), limit(1));
+    const snap = await getDocs(q);
+    if (snap.empty){
+      joinMsg.textContent = "No event found with that code. Check with your organizer.";
+      return;
+    }
+    const d = snap.docs[0];
+    joinMsg.textContent = "";
+    unlockBoard({ id: d.id, ...d.data() });
+  }catch(err){
+    console.error(err);
+    joinMsg.textContent = "Something went wrong. Please try again.";
+  }
+});
+
+// ---------- create event ----------
+const hotelRowsContainer = document.getElementById("hotel-rows");
+let hotelRowCount = 0;
+
+function addHotelRow(){
+  hotelRowCount++;
+  const rowId = `hotel-row-${hotelRowCount}`;
+  const row = document.createElement("div");
+  row.className = "hotel-row";
+  row.id = rowId;
+  row.innerHTML = `
+    <input type="text" class="hotel-name-input" placeholder="Hotel name" required>
+    <input type="text" class="hotel-location-input" placeholder="Location / address">
+    <button type="button" class="hotel-remove" title="Remove">×</button>
+  `;
+  row.querySelector(".hotel-remove").addEventListener("click", () => {
+    if (hotelRowsContainer.children.length > 1) row.remove();
+  });
+  hotelRowsContainer.appendChild(row);
+}
+document.getElementById("add-hotel-btn").addEventListener("click", addHotelRow);
+
+const createForm = document.getElementById("create-form");
+const createMsg = document.getElementById("create-msg");
+const createSubmitBtn = document.getElementById("create-submit-btn");
+
+createForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  createMsg.className = "gate-msg";
+  createMsg.textContent = "";
+
+  const eventName = document.getElementById("ev-name").value.trim();
+  const startDate = document.getElementById("ev-start").value;
+  const endDate = document.getElementById("ev-end").value;
+  const code = document.getElementById("ev-code").value.trim().toUpperCase();
+
+  const hotels = Array.from(hotelRowsContainer.querySelectorAll(".hotel-row")).map((row, i) => ({
+    id: `h${i + 1}`,
+    name: row.querySelector(".hotel-name-input").value.trim(),
+    location: row.querySelector(".hotel-location-input").value.trim()
+  })).filter(h => h.name);
+
+  if (hotels.length === 0){
+    createMsg.textContent = "Add at least one hotel.";
+    return;
+  }
+  if (!code){
+    createMsg.textContent = "Please set an event code.";
+    return;
+  }
+
+  createSubmitBtn.disabled = true;
+  createSubmitBtn.textContent = "Creating…";
+
+  try{
+    // check code uniqueness
+    const q = query(eventsRef, where("code", "==", code), limit(1));
+    const existing = await getDocs(q);
+    if (!existing.empty){
+      createMsg.textContent = "That code is already taken — please choose another.";
+      createSubmitBtn.disabled = false;
+      createSubmitBtn.textContent = "Create event";
+      return;
+    }
+
+    const newEvent = { eventName, startDate, endDate, hotels, code, createdAt: serverTimestamp() };
+    const docRef = await addDoc(eventsRef, newEvent);
+
+    createMsg.className = "gate-msg ok";
+    createMsg.textContent = `Event created! Code: ${code}`;
+    unlockBoard({ id: docRef.id, ...newEvent });
+  }catch(err){
+    console.error(err);
+    createMsg.textContent = "Something went wrong. Please try again.";
+  }finally{
+    createSubmitBtn.disabled = false;
+    createSubmitBtn.textContent = "Create event";
+  }
+});
+
+// ---------- tabs ----------
+const tabs = document.querySelectorAll(".tab");
+const panels = { post: document.getElementById("tab-post"), board: document.getElementById("tab-board") };
+tabs.forEach(t => t.addEventListener("click", () => {
+  tabs.forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  const which = t.dataset.tab;
+  panels.post.style.display = which === "post" ? "block" : "none";
+  panels.board.style.display = which === "board" ? "block" : "none";
+}));
+
+// ---------- toggle (have / need) ----------
+let selectedType = null;
+const btnHave = document.getElementById("btn-have");
+const btnNeed = document.getElementById("btn-need");
+btnHave.addEventListener("click", () => setType("have"));
+btnNeed.addEventListener("click", () => setType("need"));
+function setType(type){
+  selectedType = type;
+  btnHave.classList.toggle("sel-have", type === "have");
+  btnNeed.classList.toggle("sel-need", type === "need");
+
+  const peopleLabel = document.getElementById("people-label");
+  const peopleHint = document.getElementById("people-hint");
+  if (type === "have"){
+    peopleLabel.textContent = "How many people are already sharing this room? (including you)";
+    peopleHint.textContent = "A room holds 4 max — once it's full it locks and drops off the board.";
+  }else if (type === "need"){
+    peopleLabel.textContent = "How many people are you bringing? (including you)";
+    peopleHint.textContent = "How many total spots your group needs in someone else's room.";
+  }
+}
+
+// ---------- form submit ----------
+const form = document.getElementById("listing-form");
+const submitBtn = document.getElementById("submit-btn");
+const formMsg = document.getElementById("form-msg");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  formMsg.textContent = "";
+  formMsg.className = "form-msg";
+
+  if (!currentEvent){
+    formMsg.textContent = "No event loaded. Please refresh and rejoin.";
+    formMsg.className = "form-msg err";
+    return;
+  }
+  if (!selectedType){
+    formMsg.textContent = "Please choose whether you have a room or need one.";
+    formMsg.className = "form-msg err";
+    return;
+  }
+
+  const hotelSelect = document.getElementById("f-hotel");
+  const hotelId = hotelSelect.value;
+  const hotelObj = currentEvent.hotels.find(h => h.id === hotelId);
+
+  const dateFrom = document.getElementById("f-datefrom").value;
+  const dateTo = document.getElementById("f-dateto").value;
+
+  if (dateFrom && dateTo && new Date(dateTo) <= new Date(dateFrom)){
+    formMsg.textContent = "Your leaving date should be after your arriving date.";
+    formMsg.className = "form-msg err";
+    return;
+  }
+  const nights = dateFrom && dateTo
+    ? Math.round((new Date(dateTo) - new Date(dateFrom)) / (1000 * 60 * 60 * 24))
+    : null;
+
+  const peopleCount = parseInt(document.getElementById("f-people").value, 10);
+
+  const data = {
+    eventId: currentEvent.id,
+    hotelId: hotelId,
+    hotelName: hotelObj ? hotelObj.name : "",
+    type: selectedType,
+    name: document.getElementById("f-name").value.trim(),
+    gender: document.getElementById("f-gender").value,
+    ageRange: document.getElementById("f-age").value,
+    hotelCost: document.getElementById("f-cost").value.trim(),
+    dateFrom: dateFrom,
+    dateTo: dateTo,
+    nights: nights,
+    phone: document.getElementById("f-phone").value.trim(),
+    createdAt: serverTimestamp()
+  };
+
+  if (selectedType === "have"){
+    data.occupants = peopleCount;   // people already in the room, including poster
+    data.capacity = 4;
+  }else{
+    data.groupSize = peopleCount;   // people the poster is bringing, including themself
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Posting…";
+
+  try{
+    await addDoc(listingsRef, data);
+    formMsg.textContent = "Posted! Check the board tab to see it live.";
+    formMsg.className = "form-msg ok";
+    form.reset();
+    setType(null);
+    btnHave.classList.remove("sel-have");
+    btnNeed.classList.remove("sel-need");
+  }catch(err){
+    console.error(err);
+    formMsg.textContent = "Something went wrong. Please try again.";
+    formMsg.className = "form-msg err";
+  }finally{
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Post to the board";
+  }
+});
+
+// ---------- live board (scoped to current event) ----------
+const boardList = document.getElementById("board-list");
+const filterSelect = document.getElementById("filter-select");
+const genderFilterSelect = document.getElementById("gender-filter-select");
+const hotelFilterSelect = document.getElementById("hotel-filter-select");
+let allListings = [];
+let unsubscribeBoard = null;
+const openJoinFormIds = new Set();
+const justJoinedIds = new Set();
+
+function startBoardListener(){
+  if (unsubscribeBoard) unsubscribeBoard();
+  const q = query(listingsRef, where("eventId", "==", currentEvent.id), orderBy("createdAt", "desc"));
+  unsubscribeBoard = onSnapshot(q, (snap) => {
+    allListings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderBoard();
+  }, (err) => {
+    console.error(err);
+    boardList.innerHTML = `<div class="empty-state"><span class="glyph">!</span>Couldn't load listings. Check your Firebase config.</div>`;
+  });
+}
+
+filterSelect.addEventListener("change", renderBoard);
+genderFilterSelect.addEventListener("change", renderBoard);
+hotelFilterSelect.addEventListener("change", renderBoard);
+const showFullCheckbox = document.getElementById("show-full-checkbox");
+showFullCheckbox.addEventListener("change", renderBoard);
+
+function randomId(){
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+}
+
+function renderBoard(){
+  const filter = filterSelect.value;
+  const genderFilter = genderFilterSelect.value;
+  const hotelFilter = hotelFilterSelect.value;
+  const showFull = showFullCheckbox.checked;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  let filtered = filter === "all" ? allListings : allListings.filter(l => l.type === filter);
+  filtered = filtered.filter(l => !l.dateTo || l.dateTo >= todayStr);
+  if (genderFilter !== "all") filtered = filtered.filter(l => l.gender === genderFilter);
+  if (hotelFilter !== "all") filtered = filtered.filter(l => l.hotelId === hotelFilter);
+  if (!showFull) filtered = filtered.filter(l => !(l.type === "have" && l.occupants >= l.capacity));
+
+  if (filtered.length === 0){
+    const anyExist = allListings.length > 0;
+    boardList.innerHTML = anyExist
+      ? `<div class="empty-state"><span class="glyph">—</span>No current listings match. Some may have ended their stay, or try adjusting filters.</div>`
+      : `<div class="empty-state"><span class="glyph">—</span>No listings yet. Be the first to post.</div>`;
+    return;
+  }
+
+  boardList.innerHTML = filtered.map(l => {
+    const tagLabel = l.type === "have" ? "Has a room" : "Needs a room";
+    const phoneDigits = (l.phone || "").replace(/[^0-9+]/g, "");
+    const dateRange = (l.dateFrom && l.dateTo)
+      ? `${fmtDate(l.dateFrom)} – ${fmtDate(l.dateTo)}${l.nights ? ` (${l.nights} night${l.nights == 1 ? "" : "s"})` : ""}`
+      : "—";
+
+    let occupancyHtml = "";
+    let sharersHtml = "";
+    let isFull = false;
+
+    if (l.type === "have"){
+      isFull = l.occupants >= l.capacity;
+      const spotsLeft = l.capacity - l.occupants;
+      occupancyHtml = isFull
+        ? `<span class="occupancy-tag full-tag">Room full — 4/4</span>`
+        : `<span class="occupancy-tag">${l.occupants}/${l.capacity} in room · ${spotsLeft} spot${spotsLeft === 1 ? "" : "s"} left</span>
+           ${!openJoinFormIds.has(l.id) ? `<button type="button" class="join-btn" data-open-join-id="${l.id}">+1 joined</button>` : ""}`;
+
+      const sharers = Array.isArray(l.sharers) ? l.sharers : [];
+      if (sharers.length > 0){
+        sharersHtml = `<div class="sharer-list">` + sharers.map(s => `
+          <div class="sharer-row">
+            <span class="who"><b>${escapeHtml(s.name || "Unnamed")}</b> — <a href="tel:${(s.phone || "").replace(/[^0-9+]/g,"")}">${escapeHtml(s.phone || "")}</a></span>
+            <button type="button" class="sharer-remove-btn" data-remove-sharer-id="${l.id}" data-sharer-id="${s.id}">no longer sharing</button>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      if (openJoinFormIds.has(l.id)){
+        occupancyHtml += `
+          <form class="inline-join-form" data-join-form-id="${l.id}">
+            <input type="text" placeholder="Your name" data-join-name required>
+            <input type="tel" placeholder="Your phone number" data-join-phone required>
+            <div class="row">
+              <button type="submit" class="confirm-btn">Confirm — I'm joining</button>
+              <button type="button" class="cancel-btn" data-cancel-join-id="${l.id}">Cancel</button>
+            </div>
+          </form>
+        `;
+      }
+    }else if (l.type === "need"){
+      occupancyHtml = `<span class="occupancy-tag">Bringing ${l.groupSize || 1} ${l.groupSize == 1 ? "person" : "people"}</span>`;
+    }
+
+    return `
+      <div class="listing ${l.type}${isFull ? " full" : ""}" id="listing-${l.id}">
+        <div>
+          <span class="listing-tag">${tagLabel}</span>
+          ${l.hotelName ? `<span class="listing-hotel-tag">${escapeHtml(l.hotelName)}</span>` : ""}
+          ${occupancyHtml}
+          <div class="listing-meta">
+            <span><b>${escapeHtml(l.name || "Anonymous")}</b></span>
+            <span class="sep">·</span>
+            <span>${escapeHtml(l.gender || "—")}</span>
+            <span class="sep">·</span>
+            <span>${escapeHtml(l.ageRange || "—")}</span>
+            <span class="sep">·</span>
+            <span>${escapeHtml(l.hotelCost || "—")}</span>
+            <span class="sep">·</span>
+            <span>${escapeHtml(dateRange)}</span>
+          </div>
+          ${sharersHtml}
+          ${justJoinedIds.has(l.id) ? `<div class="join-reminder">You're on the list — ${escapeHtml(l.name || "the room poster")} can now call you at the number you gave to confirm the room number.</div>` : ""}
+          <button type="button" class="remove-btn" data-remove-id="${l.id}">${l.type === "have" ? "No longer offering this room — delete post" : "No longer looking — delete post"}</button>
+        </div>
+        <a class="call-btn" href="tel:${phoneDigits}">${escapeHtml(l.phone || "")}</a>
+      </div>
+    `;
+  }).join("");
+}
+
+// event delegation for occupancy, sharer contact, and removal actions
+boardList.addEventListener("click", async (e) => {
+  const openJoinBtn = e.target.closest("[data-open-join-id]");
+  const cancelJoinBtn = e.target.closest("[data-cancel-join-id]");
+  const removeSharerBtn = e.target.closest("[data-remove-sharer-id]");
+  const removeBtn = e.target.closest("[data-remove-id]:not([data-remove-sharer-id])");
+
+  if (openJoinBtn){
+    openJoinFormIds.add(openJoinBtn.dataset.openJoinId);
+    renderBoard();
+    return;
+  }
+
+  if (cancelJoinBtn){
+    openJoinFormIds.delete(cancelJoinBtn.dataset.cancelJoinId);
+    renderBoard();
+    return;
+  }
+
+  if (removeSharerBtn){
+    const listingId = removeSharerBtn.dataset.removeSharerId;
+    const sharerId = removeSharerBtn.dataset.sharerId;
+    const listing = allListings.find(l => l.id === listingId);
+    const sharer = listing && Array.isArray(listing.sharers) ? listing.sharers.find(s => s.id === sharerId) : null;
+    if (!listing || !sharer) return;
+    if (!confirm(`Remove ${sharer.name || "this person"} from the room and free up their spot?`)) return;
+    removeSharerBtn.disabled = true;
+    removeSharerBtn.textContent = "Removing…";
+    try{
+      await updateDoc(doc(db, "listings", listingId), {
+        occupants: increment(-1),
+        sharers: arrayRemove(sharer)
+      });
+    }catch(err){
+      console.error(err);
+      removeSharerBtn.disabled = false;
+      removeSharerBtn.textContent = "no longer sharing";
+    }
+    return;
+  }
+
+  if (removeBtn){
+    const listingId = removeBtn.dataset.removeId;
+    const listing = allListings.find(l => l.id === listingId);
+    const isHave = listing && listing.type === "have";
+    const confirmMsg = isHave
+      ? "Delete this post? This closes your room offer entirely — not just one spot. This can't be undone."
+      : "Delete this post? This can't be undone.";
+    if (!confirm(confirmMsg)) return;
+    const originalText = removeBtn.textContent;
+    removeBtn.disabled = true;
+    removeBtn.textContent = "Deleting…";
+    try{
+      await deleteDoc(doc(db, "listings", listingId));
+    }catch(err){
+      console.error(err);
+      removeBtn.disabled = false;
+      removeBtn.textContent = originalText;
+    }
+    return;
+  }
+});
+
+// separate delegation for the inline join form's submit event
+boardList.addEventListener("submit", async (e) => {
+  const form = e.target.closest("[data-join-form-id]");
+  if (!form) return;
+  e.preventDefault();
+  const listingId = form.dataset.joinFormId;
+  const name = form.querySelector("[data-join-name]").value.trim();
+  const phone = form.querySelector("[data-join-phone]").value.trim();
+  if (!name || !phone) return;
+
+  const confirmBtn = form.querySelector(".confirm-btn");
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = "Confirming…";
+
+  try{
+    await updateDoc(doc(db, "listings", listingId), {
+      occupants: increment(1),
+      sharers: arrayUnion({ id: randomId(), name, phone })
+    });
+    openJoinFormIds.delete(listingId);
+    justJoinedIds.add(listingId);
+    renderBoard();
+  }catch(err){
+    console.error(err);
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = "Confirm — I'm joining";
+  }
+});
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[m]));
+}
+</script>
+
+</body>
+</html>
